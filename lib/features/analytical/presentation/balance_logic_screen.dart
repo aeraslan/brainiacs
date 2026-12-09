@@ -36,7 +36,7 @@ class _BalanceLogicScreenState extends ConsumerState<BalanceLogicScreen> {
   String? _selectedObjectId;
   ObjectPadFeedback _feedback = ObjectPadFeedback.none;
 
-  static const int correctPoints = 100;
+  static const int correctPoints = 130;
   static const int incorrectPenalty = -20;
   static const Duration feedbackDelay = Duration(milliseconds: 500);
 

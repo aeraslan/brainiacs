@@ -35,7 +35,7 @@ class _QuickMathScreenState extends ConsumerState<QuickMathScreen> {
   String _input = '';
   _AnswerFeedback _feedback = _AnswerFeedback.none;
 
-  static const int correctPoints = 100;
+  static const int correctPoints = 120;
   static const int incorrectPenalty = -20;
   static const Duration feedbackDelay = Duration(milliseconds: 500);
 

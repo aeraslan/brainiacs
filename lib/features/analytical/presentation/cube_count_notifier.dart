@@ -11,15 +11,6 @@ class CubeCountState {
     this.errorToken = 0,
   });
 
-  factory CubeCountState.initial() {
-    final puzzle = CubePuzzle.generate(1);
-    return CubeCountState(
-      currentGrid: puzzle,
-      userInput: '',
-      currentLevel: 1,
-    );
-  }
-
   final CubePuzzle currentGrid;
   final String userInput;
   final int currentLevel;
@@ -48,11 +39,17 @@ class CubeCountState {
 }
 
 class CubeCountNotifier extends Notifier<CubeCountState> {
+  static const int _easyTotalRetryLimit = 24;
+  static const int _fallbackGenerationLevel = 3;
+
+  /// Totals of 2 and 3 already presented in the current mini-game session.
+  final Set<int> _presentedEasyTotals = <int>{};
+
   @override
-  CubeCountState build() => CubeCountState.initial();
+  CubeCountState build() => _freshSession();
 
   void reset() {
-    state = CubeCountState.initial();
+    state = _freshSession();
   }
 
   void signalSuccess() {
@@ -78,8 +75,8 @@ class CubeCountNotifier extends Notifier<CubeCountState> {
 
   void onCorrect() {
     final nextLevel = state.currentLevel + 1;
-    final puzzle = CubePuzzle.generate(
-      nextLevel,
+    final puzzle = _nextPuzzle(
+      level: nextLevel,
       excluding: state.currentGrid,
     );
     state = CubeCountState(
@@ -92,8 +89,8 @@ class CubeCountNotifier extends Notifier<CubeCountState> {
   }
 
   void onIncorrect() {
-    final puzzle = CubePuzzle.generate(
-      state.currentLevel,
+    final puzzle = _nextPuzzle(
+      level: state.currentLevel,
       excluding: state.currentGrid,
     );
     state = state.copyWith(
@@ -105,6 +102,81 @@ class CubeCountNotifier extends Notifier<CubeCountState> {
   /// Discard the current puzzle and generate a new one at the same level.
   void rerollCurrent() {
     onIncorrect();
+  }
+
+  CubeCountState _freshSession() {
+    _presentedEasyTotals.clear();
+    final puzzle = _nextPuzzle(level: 1);
+    return CubeCountState(
+      currentGrid: puzzle,
+      userInput: '',
+      currentLevel: 1,
+    );
+  }
+
+  CubePuzzle _nextPuzzle({
+    required int level,
+    CubePuzzle? excluding,
+  }) {
+    final puzzle = _generateAllowedPuzzle(
+      playerLevel: level,
+      excluding: excluding,
+    );
+    _recordPresentedEasyTotal(puzzle.expectedTotal);
+    return puzzle;
+  }
+
+  CubePuzzle _generateAllowedPuzzle({
+    required int playerLevel,
+    CubePuzzle? excluding,
+  }) {
+    final needsEasyCap = playerLevel < _fallbackGenerationLevel;
+    if (!needsEasyCap) {
+      return CubePuzzle.generate(playerLevel, excluding: excluding);
+    }
+
+    if (_presentedEasyTotals.contains(2) &&
+        _presentedEasyTotals.contains(3)) {
+      return _fallbackPuzzle(playerLevel, excluding: excluding);
+    }
+
+    for (var attempt = 0; attempt < _easyTotalRetryLimit; attempt++) {
+      final candidate = CubePuzzle.generate(
+        playerLevel,
+        excluding: excluding,
+      );
+      if (_isAllowedEasyTotal(candidate.expectedTotal)) {
+        return candidate;
+      }
+    }
+
+    return _fallbackPuzzle(playerLevel, excluding: excluding);
+  }
+
+  bool _isAllowedEasyTotal(int total) {
+    if (total != 2 && total != 3) {
+      return true;
+    }
+    return !_presentedEasyTotals.contains(total);
+  }
+
+  CubePuzzle _fallbackPuzzle(int playerLevel, {CubePuzzle? excluding}) {
+    final generated = CubePuzzle.generate(
+      _fallbackGenerationLevel,
+      excluding: excluding,
+    );
+    // Keep the player's recorded level; only the layout uses level-3 rules.
+    return CubePuzzle(
+      heights: generated.heights,
+      expectedTotal: generated.expectedTotal,
+      level: playerLevel,
+    );
+  }
+
+  void _recordPresentedEasyTotal(int total) {
+    if (total == 2 || total == 3) {
+      _presentedEasyTotals.add(total);
+    }
   }
 }
 

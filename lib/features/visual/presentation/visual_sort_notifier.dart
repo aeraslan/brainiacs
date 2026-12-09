@@ -15,6 +15,7 @@ class VisualSortState {
     required this.shakingAsteroidId,
     required this.shakeToken,
     required this.boardGeneration,
+    this.successToken = 0,
   });
 
   factory VisualSortState.initial() {
@@ -29,7 +30,7 @@ class VisualSortState {
     );
   }
 
-  static const int completePoints = 100;
+  static const int completePoints = 200;
   static const int incorrectPenalty = -20;
   static const Duration popDelay = Duration(milliseconds: 280);
   static const Duration shakeDelay = Duration(milliseconds: 320);
@@ -41,6 +42,7 @@ class VisualSortState {
   final int? shakingAsteroidId;
   final int shakeToken;
   final int boardGeneration;
+  final int successToken;
 
   int? get nextExpectedId {
     if (asteroids.isEmpty ||
@@ -62,6 +64,7 @@ class VisualSortState {
     bool clearShakingAsteroidId = false,
     int? shakeToken,
     int? boardGeneration,
+    int? successToken,
   }) {
     return VisualSortState(
       currentLevel: currentLevel ?? this.currentLevel,
@@ -73,6 +76,7 @@ class VisualSortState {
           : (shakingAsteroidId ?? this.shakingAsteroidId),
       shakeToken: shakeToken ?? this.shakeToken,
       boardGeneration: boardGeneration ?? this.boardGeneration,
+      successToken: successToken ?? this.successToken,
     );
   }
 }
@@ -138,6 +142,7 @@ class VisualSortNotifier extends Notifier<VisualSortState> {
       nextExpectedIndex: nextIndex,
       isInputLocked: isLast,
       clearShakingAsteroidId: true,
+      successToken: isLast ? state.successToken + 1 : null,
     );
 
     if (!isLast) {
@@ -197,6 +202,7 @@ class VisualSortNotifier extends Notifier<VisualSortState> {
         shakingAsteroidId: null,
         shakeToken: 0,
         boardGeneration: state.boardGeneration + 1,
+        successToken: state.successToken,
       );
       return;
     }
@@ -210,6 +216,7 @@ class VisualSortNotifier extends Notifier<VisualSortState> {
       shakingAsteroidId: null,
       shakeToken: 0,
       boardGeneration: state.boardGeneration + 1,
+      successToken: state.successToken,
     );
   }
 

@@ -2,10 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../shared/widgets/animated_orbital_rings.dart';
+import '../../../../shared/widgets/answer_feedback_burst.dart';
 import '../../domain/asteroid.dart';
 import '../visual_colors.dart';
 import '../visual_sort_notifier.dart';
-import '../../../../shared/widgets/animated_orbital_rings.dart';
 import 'asteroid_sprite.dart';
 
 class AsteroidPlayfield extends ConsumerStatefulWidget {
@@ -180,6 +181,9 @@ class _AsteroidPlayfieldState extends ConsumerState<AsteroidPlayfield>
     final shakeToken = ref.watch(
       visualSortProvider.select((s) => s.shakeToken),
     );
+    final successToken = ref.watch(
+      visualSortProvider.select((s) => s.successToken),
+    );
 
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -209,6 +213,20 @@ class _AsteroidPlayfieldState extends ConsumerState<AsteroidPlayfield>
                   ),
                 ),
               ),
+            Positioned.fill(
+              child: IgnorePointer(
+                child: AnswerFeedbackBurst(
+                  successToken: successToken,
+                  // Keep the floating +points visible across the board respawn.
+                  contentKey: successToken,
+                  points: VisualSortState.completePoints,
+                  applySuccessEffectsToChild: false,
+                  applyErrorEffectsToChild: false,
+                  showErrorBorder: false,
+                  child: const SizedBox.expand(),
+                ),
+              ),
+            ),
           ],
         );
       },
