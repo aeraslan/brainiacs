@@ -323,6 +323,26 @@ class AppLocalizationsTr extends AppLocalizations {
   String get matrixRecallYourTurn => 'Sıra sende!';
 
   @override
+  String get matrixRecallWatchHeading => 'ÖNCE İZLE';
+
+  @override
+  String get matrixRecallWatchInstruction => 'Sırayı izle, henüz dokunma.';
+
+  @override
+  String get matrixRecallPlayHeading => 'SIRA SENDE!';
+
+  @override
+  String get matrixRecallPlayInstruction => 'Karelere aynı sırayla dokun.';
+
+  @override
+  String get matrixRecallRetryInstruction => 'Aynı diziyi tekrar izle.';
+
+  @override
+  String matrixRecallSequenceLength(int length) {
+    return 'DİZİ $length';
+  }
+
+  @override
   String get colorClashMatchColor => 'RENGE bak!';
 
   @override

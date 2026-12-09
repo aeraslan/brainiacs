@@ -23,7 +23,10 @@ class MatrixRecallState {
     this.successToken = 0,
     this.errorToken = 0,
     this.roundToken = 0,
+    this.scorePopupToken = 0,
+    this.maxRewardedSequenceIndex = -1,
     this.isEvaluating = false,
+    this.replayHintVisible = false,
   });
 
   factory MatrixRecallState.initial() {
@@ -38,7 +41,7 @@ class MatrixRecallState {
 
   static const int defaultGridSize = MatrixRecallSequence.defaultGridSize;
   static const int initialSequenceLength = MatrixRecallSequence.initialLength;
-  static const int correctPoints = 40;
+  static const int correctPoints = 60;
   static const int incorrectPenalty = -20;
   /// Length-3 baseline lit duration; see [watchDurationsFor].
   static const Duration tileLitDuration = Duration(milliseconds: 600);
@@ -82,7 +85,13 @@ class MatrixRecallState {
   final int successToken;
   final int errorToken;
   final int roundToken;
+  final int scorePopupToken;
+  /// Furthest sequence position (0-based) that already awarded points this
+  /// sequence. `-1` means no position has been rewarded yet.
+  final int maxRewardedSequenceIndex;
   final bool isEvaluating;
+  /// True during the incorrect-answer hold before the same sequence replays.
+  final bool replayHintVisible;
 
   int get tileCount => gridSize * gridSize;
 
@@ -100,7 +109,10 @@ class MatrixRecallState {
     int? successToken,
     int? errorToken,
     int? roundToken,
+    int? scorePopupToken,
+    int? maxRewardedSequenceIndex,
     bool? isEvaluating,
+    bool? replayHintVisible,
     bool clearLitTile = false,
     bool clearWrongTile = false,
   }) {
@@ -116,7 +128,11 @@ class MatrixRecallState {
       successToken: successToken ?? this.successToken,
       errorToken: errorToken ?? this.errorToken,
       roundToken: roundToken ?? this.roundToken,
+      scorePopupToken: scorePopupToken ?? this.scorePopupToken,
+      maxRewardedSequenceIndex:
+          maxRewardedSequenceIndex ?? this.maxRewardedSequenceIndex,
       isEvaluating: isEvaluating ?? this.isEvaluating,
+      replayHintVisible: replayHintVisible ?? this.replayHintVisible,
     );
   }
 }
@@ -160,7 +176,9 @@ class MatrixRecallNotifier extends Notifier<MatrixRecallState> {
       currentSequenceIndex: 0,
       sequenceLength: safeLength,
       roundToken: state.roundToken + 1,
+      maxRewardedSequenceIndex: -1,
       isEvaluating: true,
+      replayHintVisible: false,
       clearLitTile: true,
       clearWrongTile: true,
     );
@@ -189,7 +207,19 @@ class MatrixRecallNotifier extends Notifier<MatrixRecallState> {
       }
     }
 
-    state = state.copyWith(isEvaluating: false);
+    state = state.copyWith(isEvaluating: false, replayHintVisible: false);
+    await _playWatchSequence(generation);
+  }
+
+  Future<void> _replayCurrentSequence(int generation) async {
+    state = state.copyWith(
+      phase: MatrixRecallPhase.watch,
+      currentSequenceIndex: 0,
+      isEvaluating: false,
+      replayHintVisible: false,
+      clearLitTile: true,
+      clearWrongTile: true,
+    );
     await _playWatchSequence(generation);
   }
 
@@ -238,6 +268,7 @@ class MatrixRecallNotifier extends Notifier<MatrixRecallState> {
       clearLitTile: true,
       clearWrongTile: true,
       isEvaluating: false,
+      replayHintVisible: false,
     );
   }
 
@@ -258,24 +289,33 @@ class MatrixRecallNotifier extends Notifier<MatrixRecallState> {
   }
 
   void _onCorrectTap(int index) {
-    final nextIndex = state.currentSequenceIndex + 1;
+    final rewardedIndex = state.currentSequenceIndex;
+    final nextIndex = rewardedIndex + 1;
     final completed = nextIndex >= state.sequence.length;
+    final isNewProgress = rewardedIndex > state.maxRewardedSequenceIndex;
 
     if (completed) {
       ref.read(audioControllerProvider.notifier).playCorrect();
     }
+
     state = state.copyWith(
       litTileIndex: index,
       currentSequenceIndex: nextIndex,
       successToken: completed ? state.successToken + 1 : state.successToken,
+      scorePopupToken:
+          isNewProgress ? state.scorePopupToken + 1 : state.scorePopupToken,
+      maxRewardedSequenceIndex: isNewProgress
+          ? rewardedIndex
+          : state.maxRewardedSequenceIndex,
       isEvaluating: completed,
       clearWrongTile: true,
     );
 
-    // Pay per correct tile slightly below Card Match match magnitude (+50).
-    ref
-        .read(gameSessionProvider.notifier)
-        .addScore(MatrixRecallState.correctPoints);
+    if (isNewProgress) {
+      ref
+          .read(gameSessionProvider.notifier)
+          .addScore(MatrixRecallState.correctPoints);
+    }
 
     if (!completed) {
       final generation = _generation;
@@ -305,13 +345,13 @@ class MatrixRecallNotifier extends Notifier<MatrixRecallState> {
 
   Future<void> _onWrongTap(int index) async {
     final generation = ++_generation;
-    final previousSequence = List<int>.from(state.sequence);
 
     ref.read(audioControllerProvider.notifier).playWrong();
     state = state.copyWith(
       wrongTileIndex: index,
       errorToken: state.errorToken + 1,
       isEvaluating: true,
+      replayHintVisible: true,
       clearLitTile: true,
     );
 
@@ -324,10 +364,7 @@ class MatrixRecallNotifier extends Notifier<MatrixRecallState> {
       return;
     }
 
-    startRound(
-      length: state.sequenceLength,
-      excluding: previousSequence,
-    );
+    await _replayCurrentSequence(generation);
   }
 
   bool _isActive(int generation) => generation == _generation;

@@ -34,6 +34,7 @@ class AnswerFeedbackBurst extends StatefulWidget {
     this.applyErrorEffectsToChild = true,
     this.applyErrorTint = true,
     this.showErrorBorder = true,
+    this.showSuccessScore = true,
     this.errorShakeAmount,
     this.successOverlay,
   });
@@ -57,6 +58,10 @@ class AnswerFeedbackBurst extends StatefulWidget {
 
   /// When false, skips the red border flash around [child].
   final bool showErrorBorder;
+
+  /// When false, skips the floating "+points" label on success (e.g. when
+  /// points were already shown per step and success is completion-only).
+  final bool showSuccessScore;
 
   /// Overrides [WrongAnswerShake.amount] for a more/less pronounced punch.
   final double? errorShakeAmount;
@@ -198,7 +203,7 @@ class _AnswerFeedbackBurstState extends State<AnswerFeedbackBurst> {
                 .then(delay: 120.ms)
                 .fadeOut(duration: 180.ms),
           ),
-        if (successToken != null)
+        if (successToken != null && widget.showSuccessScore)
           Positioned(
             top: -AppSpacing.lg,
             child: IgnorePointer(

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/constants/app_spacing.dart';
+import '../matrix_recall_notifier.dart';
 import 'candy_memory_tile.dart';
 
 class MatrixRecallBoard extends StatelessWidget {
@@ -11,6 +12,8 @@ class MatrixRecallBoard extends StatelessWidget {
     required this.wrongTileIndex,
     required this.inputUnlocked,
     required this.onTileTapped,
+    required this.phase,
+    this.replayHintVisible = false,
     this.tileKeys,
   });
 
@@ -19,12 +22,20 @@ class MatrixRecallBoard extends StatelessWidget {
   final int? wrongTileIndex;
   final bool inputUnlocked;
   final ValueChanged<int> onTileTapped;
+  final MatrixRecallPhase phase;
+  final bool replayHintVisible;
   final List<GlobalKey>? tileKeys;
 
-  /// Matches [CandyMemoryTile] lit/wrong scale so layout reserves room.
-  static const double popScale = 1.1;
+  /// Matches [CandyMemoryTile] watch-lit scale so layout reserves room.
+  static const double popScale = 1.08;
 
   int get _tileCount => gridSize * gridSize;
+
+  bool get _isWatchPhase =>
+      phase == MatrixRecallPhase.watch || replayHintVisible;
+
+  bool get _isPlayConfirmPhase =>
+      phase == MatrixRecallPhase.play && !replayHintVisible;
 
   GlobalKey? _keyForTile(int index) {
     final keys = tileKeys;
@@ -43,38 +54,41 @@ class MatrixRecallBoard extends StatelessWidget {
             ? constraints.maxWidth
             : constraints.maxHeight;
 
-        // Shrink the grid so a 1.1 scale pop stays inside the available area.
-        final boardSide = (maxSide / popScale).clamp(140.0, 400.0);
-        final cellInset = spacing * 0.35;
+        // Shrink the grid so a lit scale pop stays inside the available area.
+        final boardSide = (maxSide / popScale).clamp(140.0, 360.0);
 
-        return Center(
-          child: SizedBox(
-            width: boardSide,
-            height: boardSide,
-            child: GridView.builder(
-              physics: const NeverScrollableScrollPhysics(),
-              clipBehavior: Clip.none,
-              itemCount: _tileCount,
-              gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: gridSize,
-                crossAxisSpacing: spacing,
-                mainAxisSpacing: spacing,
-              ),
-              itemBuilder: (context, index) {
-                return Padding(
-                  padding: EdgeInsets.all(cellInset),
-                  child: CandyMemoryTile(
-                    key: _keyForTile(index),
-                    index: index,
-                    isLit: litTileIndex == index,
-                    isWrong: wrongTileIndex == index,
-                    enabled: inputUnlocked,
-                    onTap: () => onTileTapped(index),
-                  ),
-                );
-              },
+        final grid = SizedBox(
+          width: boardSide,
+          height: boardSide,
+          child: GridView.builder(
+            physics: const NeverScrollableScrollPhysics(),
+            clipBehavior: Clip.none,
+            itemCount: _tileCount,
+            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: gridSize,
+              crossAxisSpacing: spacing,
+              mainAxisSpacing: spacing,
             ),
+            itemBuilder: (context, index) {
+              final isLit = litTileIndex == index;
+              return CandyMemoryTile(
+                key: _keyForTile(index),
+                index: index,
+                isLit: isLit,
+                isWrong: wrongTileIndex == index,
+                enabled: inputUnlocked,
+                isWatchPhase: _isWatchPhase,
+                isPlayConfirm: _isPlayConfirmPhase && isLit,
+                onTap: () => onTileTapped(index),
+              );
+            },
           ),
+        );
+
+        // Top-align so spare vertical space sits below the grid, not above.
+        return Align(
+          alignment: Alignment.topCenter,
+          child: grid,
         );
       },
     );

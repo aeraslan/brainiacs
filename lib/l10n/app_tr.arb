@@ -122,6 +122,19 @@
   "cardMatchMemorize": "Kartları ezberle...",
   "matrixRecallWatch": "Sırayı izle...",
   "matrixRecallYourTurn": "Sıra sende!",
+  "matrixRecallWatchHeading": "ÖNCE İZLE",
+  "matrixRecallWatchInstruction": "Sırayı izle, henüz dokunma.",
+  "matrixRecallPlayHeading": "SIRA SENDE!",
+  "matrixRecallPlayInstruction": "Karelere aynı sırayla dokun.",
+  "matrixRecallRetryInstruction": "Aynı diziyi tekrar izle.",
+  "matrixRecallSequenceLength": "DİZİ {length}",
+  "@matrixRecallSequenceLength": {
+    "placeholders": {
+      "length": {
+        "type": "int"
+      }
+    }
+  },
 
   "colorClashMatchColor": "RENGE bak!",
   "colorClashMatchText": "YAZIYI oku!",

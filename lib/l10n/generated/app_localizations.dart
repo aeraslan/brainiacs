@@ -680,6 +680,42 @@ abstract class AppLocalizations {
   /// **'Your turn!'**
   String get matrixRecallYourTurn;
 
+  /// No description provided for @matrixRecallWatchHeading.
+  ///
+  /// In en, this message translates to:
+  /// **'WATCH FIRST'**
+  String get matrixRecallWatchHeading;
+
+  /// No description provided for @matrixRecallWatchInstruction.
+  ///
+  /// In en, this message translates to:
+  /// **'Watch the sequence. Don\'t tap yet.'**
+  String get matrixRecallWatchInstruction;
+
+  /// No description provided for @matrixRecallPlayHeading.
+  ///
+  /// In en, this message translates to:
+  /// **'YOUR TURN!'**
+  String get matrixRecallPlayHeading;
+
+  /// No description provided for @matrixRecallPlayInstruction.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap the tiles in the same order.'**
+  String get matrixRecallPlayInstruction;
+
+  /// No description provided for @matrixRecallRetryInstruction.
+  ///
+  /// In en, this message translates to:
+  /// **'Watch the same sequence again.'**
+  String get matrixRecallRetryInstruction;
+
+  /// No description provided for @matrixRecallSequenceLength.
+  ///
+  /// In en, this message translates to:
+  /// **'SEQUENCE {length}'**
+  String matrixRecallSequenceLength(int length);
+
   /// No description provided for @colorClashMatchColor.
   ///
   /// In en, this message translates to:

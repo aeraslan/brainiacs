@@ -122,6 +122,19 @@
   "cardMatchMemorize": "Memorize the cards...",
   "matrixRecallWatch": "Watch the sequence...",
   "matrixRecallYourTurn": "Your turn!",
+  "matrixRecallWatchHeading": "WATCH FIRST",
+  "matrixRecallWatchInstruction": "Watch the sequence. Don't tap yet.",
+  "matrixRecallPlayHeading": "YOUR TURN!",
+  "matrixRecallPlayInstruction": "Tap the tiles in the same order.",
+  "matrixRecallRetryInstruction": "Watch the same sequence again.",
+  "matrixRecallSequenceLength": "SEQUENCE {length}",
+  "@matrixRecallSequenceLength": {
+    "placeholders": {
+      "length": {
+        "type": "int"
+      }
+    }
+  },
 
   "colorClashMatchColor": "Match the COLOR!",
   "colorClashMatchText": "Read the TEXT!",

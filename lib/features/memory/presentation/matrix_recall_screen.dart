@@ -10,6 +10,9 @@ import '../../../shared/widgets/game_hud.dart';
 import '../../../shared/widgets/game_screen_background.dart';
 import 'matrix_recall_notifier.dart';
 import 'widgets/matrix_recall_board.dart';
+import 'widgets/matrix_recall_phase_banner.dart';
+import 'widgets/matrix_recall_progress_label.dart';
+import 'widgets/matrix_recall_score_popup.dart';
 
 class MatrixRecallScreen extends ConsumerStatefulWidget {
   const MatrixRecallScreen({
@@ -22,6 +25,9 @@ class MatrixRecallScreen extends ConsumerStatefulWidget {
   final bool isTutorial;
   final bool autoPlay;
   final TutorialPointerController? pointerController;
+
+  /// Cool wash opacity applied over the decorative background during WATCH.
+  static const double watchDimOpacity = 0.42;
 
   @override
   ConsumerState<MatrixRecallScreen> createState() => _MatrixRecallScreenState();
@@ -200,8 +206,26 @@ class _MatrixRecallScreenState extends ConsumerState<MatrixRecallScreen> {
     final roundToken = ref.watch(
       matrixRecallProvider.select((state) => state.roundToken),
     );
+    final scorePopupToken = ref.watch(
+      matrixRecallProvider.select((state) => state.scorePopupToken),
+    );
+    final replayHintVisible = ref.watch(
+      matrixRecallProvider.select((state) => state.replayHintVisible),
+    );
+    final sequenceLength = ref.watch(
+      matrixRecallProvider.select((state) => state.sequenceLength),
+    );
+    final currentSequenceIndex = ref.watch(
+      matrixRecallProvider.select((state) => state.currentSequenceIndex),
+    );
 
     _ensureTileKeys(gridSize * gridSize);
+
+    final isWatchPhase =
+        phase == MatrixRecallPhase.watch || replayHintVisible;
+    final dimOpacity = (!widget.isTutorial && isWatchPhase)
+        ? MatrixRecallScreen.watchDimOpacity
+        : 0.0;
 
     return Scaffold(
       backgroundColor: GameScreenBackground.scaffoldColorFor(
@@ -209,6 +233,7 @@ class _MatrixRecallScreenState extends ConsumerState<MatrixRecallScreen> {
       ),
       body: GameScreenBackground(
         style: GameBackgroundStyle.memoryGreen,
+        dimOpacity: dimOpacity,
         child: SafeArea(
           child: Padding(
             padding: const EdgeInsets.all(AppSpacing.md),
@@ -217,6 +242,17 @@ class _MatrixRecallScreenState extends ConsumerState<MatrixRecallScreen> {
                 if (!widget.isTutorial) ...[
                   const GameHud(isOnLightBackground: true),
                   const SizedBox(height: AppSpacing.sm),
+                  MatrixRecallPhaseBanner(
+                    phase: phase,
+                    replayHintVisible: replayHintVisible,
+                  ),
+                  MatrixRecallProgressLabel(
+                    phase: phase,
+                    sequenceLength: sequenceLength,
+                    currentSequenceIndex: currentSequenceIndex,
+                    replayHintVisible: replayHintVisible,
+                  ),
+                  const SizedBox(height: AppSpacing.xs),
                 ],
                 Expanded(
                   child: Column(
@@ -229,6 +265,10 @@ class _MatrixRecallScreenState extends ConsumerState<MatrixRecallScreen> {
                           points: MatrixRecallState.correctPoints,
                           penalty: MatrixRecallState.incorrectPenalty,
                           applySuccessEffectsToChild: false,
+                          applyErrorEffectsToChild: false,
+                          applyErrorTint: false,
+                          showErrorBorder: false,
+                          showSuccessScore: false,
                           successOverlay: const Icon(
                             Icons.check_rounded,
                             size: 168,
@@ -241,13 +281,29 @@ class _MatrixRecallScreenState extends ConsumerState<MatrixRecallScreen> {
                               ),
                             ],
                           ),
-                          child: MatrixRecallBoard(
-                            gridSize: gridSize,
-                            litTileIndex: litTileIndex,
-                            wrongTileIndex: wrongTileIndex,
-                            inputUnlocked: inputUnlocked,
-                            onTileTapped: _onTileTapped,
-                            tileKeys: widget.isTutorial ? _tileKeys : null,
+                          child: Stack(
+                            alignment: Alignment.center,
+                            clipBehavior: Clip.none,
+                            children: [
+                              MatrixRecallBoard(
+                                gridSize: gridSize,
+                                litTileIndex: litTileIndex,
+                                wrongTileIndex: wrongTileIndex,
+                                inputUnlocked: inputUnlocked,
+                                phase: phase,
+                                replayHintVisible: replayHintVisible,
+                                onTileTapped: _onTileTapped,
+                                tileKeys:
+                                    widget.isTutorial ? _tileKeys : null,
+                              ),
+                              if (!widget.isTutorial)
+                                Positioned(
+                                  top: -AppSpacing.lg,
+                                  child: MatrixRecallScorePopup(
+                                    scorePopupToken: scorePopupToken,
+                                  ),
+                                ),
+                            ],
                           ),
                         ),
                       ),
@@ -258,17 +314,18 @@ class _MatrixRecallScreenState extends ConsumerState<MatrixRecallScreen> {
                           width: AppSpacing.xxl,
                           height: AppSpacing.xxl,
                         ),
-                      ],
-                      const SizedBox(height: AppSpacing.sm),
-                      Text(
-                        phase == MatrixRecallPhase.watch
-                            ? context.l10n.matrixRecallWatch
-                            : context.l10n.matrixRecallYourTurn,
-                        style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                          color: AppColors.textSecondary,
-                          fontWeight: FontWeight.w600,
+                        const SizedBox(height: AppSpacing.sm),
+                        Text(
+                          phase == MatrixRecallPhase.watch
+                              ? context.l10n.matrixRecallWatch
+                              : context.l10n.matrixRecallYourTurn,
+                          style:
+                              Theme.of(context).textTheme.bodyLarge?.copyWith(
+                                    color: AppColors.textSecondary,
+                                    fontWeight: FontWeight.w600,
+                                  ),
                         ),
-                      ),
+                      ],
                     ],
                   ),
                 ),

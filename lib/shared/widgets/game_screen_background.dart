@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../core/constants/app_colors.dart';
 import 'animated_orbital_rings.dart';
 
 enum GameBackgroundStyle {
@@ -49,14 +50,27 @@ class GameScreenBackground extends StatelessWidget {
     super.key,
     required this.style,
     required this.child,
+    this.dimOpacity = 0,
   });
 
   final GameBackgroundStyle style;
   final Widget child;
 
+  /// Cool wash over the decorative background only (not [child]).
+  /// `0` leaves other games unchanged.
+  final double dimOpacity;
+
+  static const Duration dimTransitionDuration = Duration(milliseconds: 350);
+
+  /// Cool blue-gray wash used when [dimOpacity] is non-zero.
+  static final Color dimWashColor =
+      Color.lerp(const Color(0xFF5C6B78), AppColors.electricBlue, 0.45) ??
+          AppColors.electricBlue;
+
   @override
   Widget build(BuildContext context) {
     final theme = GameBackgroundThemes.forStyle(style);
+    final clampedDim = dimOpacity.clamp(0.0, 1.0);
 
     return DecoratedBox(
       decoration: BoxDecoration(
@@ -70,6 +84,13 @@ class GameScreenBackground extends StatelessWidget {
         fit: StackFit.expand,
         children: [
           AnimatedOrbitalRings(ringColor: theme.ringColor),
+          IgnorePointer(
+            child: AnimatedOpacity(
+              duration: dimTransitionDuration,
+              opacity: clampedDim,
+              child: ColoredBox(color: dimWashColor),
+            ),
+          ),
           child,
         ],
       ),

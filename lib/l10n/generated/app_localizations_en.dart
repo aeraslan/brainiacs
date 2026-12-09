@@ -318,6 +318,27 @@ class AppLocalizationsEn extends AppLocalizations {
   String get matrixRecallYourTurn => 'Your turn!';
 
   @override
+  String get matrixRecallWatchHeading => 'WATCH FIRST';
+
+  @override
+  String get matrixRecallWatchInstruction =>
+      'Watch the sequence. Don\'t tap yet.';
+
+  @override
+  String get matrixRecallPlayHeading => 'YOUR TURN!';
+
+  @override
+  String get matrixRecallPlayInstruction => 'Tap the tiles in the same order.';
+
+  @override
+  String get matrixRecallRetryInstruction => 'Watch the same sequence again.';
+
+  @override
+  String matrixRecallSequenceLength(int length) {
+    return 'SEQUENCE $length';
+  }
+
+  @override
   String get colorClashMatchColor => 'Match the COLOR!';
 
   @override
